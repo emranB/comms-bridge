@@ -10,6 +10,16 @@ Give a remote connector access to a folder on your machine. List, read, edit, an
 Remote connector <-> Private link <-> Sender <-> Receiver <-> Shared folder
 ```
 
+## Live demo
+
+In the browser, ChatGPT lists a disposable `demo-note.txt`, deletes it through Local Comms, then lists the folder again to verify it is gone.
+
+![ChatGPT lists the demo file, deletes it through Local Comms, and verifies its absence](docs/images/browser-delete.jpg)
+
+On the Windows machine, Sender queued and polled three commands during the demo. Receiver accepted three requests, and the file was gone on disk afterward. The screenshot shows Sender's local metrics panel after the run.
+
+![Sender's local metrics panel shows a ready tunnel and an empty queue after the demo](docs/images/sender-metrics.jpg)
+
 ## Quick start
 
 1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [Sender](https://github.com/openai/tunnel-client/releases/tag/v0.0.21). Put Sender on your path as `sender` or set `SENDER_EXECUTABLE` to the executable path. On Windows, the launcher also checks `%LOCALAPPDATA%\Comms Bridge\Sender\Sender.exe`.
@@ -45,7 +55,7 @@ Remote connector <-> Private link <-> Sender <-> Receiver <-> Shared folder
 Place `--check` last, followed by a trusted executable and fixed arguments. Commands run from the launch directory. The connector receives the exit code and up to 16 KiB of combined output, with one check at a time and a 30-second timeout.
 
 ```bash
-bash run.sh --root . --check python -I -m py_compile server.py
+bash run.sh --root . --check python -I -m py_compile src/server.py
 ```
 
 Refresh your connector to discover `run_check`. Checks run with the bridge account's permissions and may execute project code. This option requires scoped file access.
@@ -64,5 +74,9 @@ The same commands work in PowerShell. The image runs as a non-root user. On Linu
 ## Verify
 
 ```bash
-uv run --no-env-file --with mcp==2.3.0 --with uvicorn==0.54.0 --with starlette==1.10.0 python -m unittest -v
+uv run --no-env-file --with mcp==2.3.0 --with uvicorn==0.54.0 --with starlette==1.10.0 python -m unittest discover -s src/tests -v
 ```
+
+## Project and dependencies
+
+`src/` contains the Comms Bridge server, its dependency lock, and its tests. The bridge code and launcher are maintained here. The project uses the MCP Python SDK, Starlette, and Uvicorn as dependencies, and runs [Sender](https://github.com/openai/tunnel-client) as a separate upstream executable. Sender is distributed by its maintainers under the [Apache 2.0 license](https://github.com/openai/tunnel-client/blob/v0.0.21/LICENSE).

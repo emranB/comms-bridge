@@ -9,7 +9,7 @@ ENV UV_CACHE_DIR=/var/cache/comms-bridge \
 
 COPY --from=uv /uv /usr/local/bin/uv
 COPY --from=sender /usr/bin/tunnel-client /usr/local/bin/sender
-COPY server.py server.py.lock /opt/comms-bridge/
+COPY src/server.py src/server.py.lock /opt/comms-bridge/src/
 
 RUN groupadd --gid "$BRIDGE_GID" bridge \
     && useradd --uid "$BRIDGE_UID" --gid "$BRIDGE_GID" --create-home bridge \
@@ -17,6 +17,6 @@ RUN groupadd --gid "$BRIDGE_GID" bridge \
 
 WORKDIR /workspace
 USER bridge
-RUN uv sync --locked --script /opt/comms-bridge/server.py
+RUN uv sync --locked --script /opt/comms-bridge/src/server.py
 
-ENTRYPOINT ["uv", "run", "--locked", "--offline", "--no-env-file", "--script", "/opt/comms-bridge/server.py", "--root", "/workspace"]
+ENTRYPOINT ["uv", "run", "--locked", "--offline", "--no-env-file", "--script", "/opt/comms-bridge/src/server.py", "--root", "/workspace"]

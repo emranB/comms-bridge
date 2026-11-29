@@ -10,7 +10,7 @@ from unittest.mock import patch
 from mcp import Client
 from starlette.testclient import TestClient
 
-import server
+from src import server
 
 
 class ReceiverTests(unittest.TestCase):

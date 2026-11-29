@@ -11,4 +11,4 @@ options=(--no-env-file)
 if [[ -f "$script_dir/.env" ]]; then
     options=(--quiet --env-file "$script_dir/.env")
 fi
-exec uv run --locked "${options[@]}" --script "$script_dir/server.py" "$@"
+exec uv run --locked "${options[@]}" --script "$script_dir/src/server.py" "$@"
