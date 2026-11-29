@@ -111,4 +111,6 @@ The container runs as a non-root user. On Linux, grant UID and GID 10001 access 
 
 </details>
 
-The bridge uses the [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) and runs the upstream [OpenAI tunnel client](https://github.com/openai/tunnel-client) as its Sender.
+## License
+
+Comms Bridge is available under the [MIT License](LICENSE). It uses the [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) and runs the upstream OpenAI tunnel client as its Sender, under the client's [Apache 2.0 license](https://github.com/openai/tunnel-client/blob/v0.0.21/LICENSE).
