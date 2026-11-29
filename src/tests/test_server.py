@@ -1,11 +1,14 @@
 import asyncio
+import json
 import os
+import socket
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+from urllib.request import Request, urlopen
 
 from mcp import Client
 from starlette.testclient import TestClient
@@ -42,6 +45,27 @@ class ReceiverTests(unittest.TestCase):
             self.assertEqual(after, before)
             self.assertEqual(file.read_bytes(), b"after")
             self.assertEqual(list(Path(folder).iterdir()), [file])
+
+
+class StartupTests(unittest.IsolatedAsyncioTestCase):
+    async def test_loopback_startup_and_port_conflict(self):
+        def discover(url: str) -> list:
+            request = Request(
+                url, data=b'{"jsonrpc":"2.0","id":1,"method":"tools/list"}',
+                headers={"Accept": "application/json, text/event-stream", "Content-Type": "application/json"},
+            )
+            with urlopen(request, timeout=5) as response:
+                return json.load(response)["result"]["tools"]
+
+        with tempfile.TemporaryDirectory() as folder:
+            service = system.build_service(Path(folder).resolve(), config=config.load_config())
+            app = server.make_app(service, None)
+            with socket.create_server((server.HOST, 0)) as reserved:
+                with self.assertRaisesRegex(OSError, "Could not bind the Receiver"):
+                    async with server.running_receiver(app, reserved.getsockname()[1]):
+                        self.fail("The Receiver started on an occupied port")
+            async with server.running_receiver(app, 0) as (_, _, url):
+                self.assertEqual(len(await asyncio.to_thread(discover, url)), 7)
 
 
 class ToolTests(unittest.IsolatedAsyncioTestCase):
@@ -100,6 +124,9 @@ class ToolTests(unittest.IsolatedAsyncioTestCase):
                 })).is_error)
                 self.assertTrue((await client.call_tool("read_file", {
                     "path": str(config.PROJECT_DIR / "src" / "tools.py"),
+                })).is_error)
+                self.assertTrue((await client.call_tool("path_info", {
+                    "path": str(config.PROJECT_DIR / ".git" / "config"),
                 })).is_error)
                 self.assertTrue((await client.call_tool("edit_file", {
                     "path": str(config.PROJECT_DIR / "scripts" / "install.sh"), "text": "",

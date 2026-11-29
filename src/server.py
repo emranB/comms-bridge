@@ -1,5 +1,6 @@
 import asyncio
 import hmac
+import socket
 from contextlib import asynccontextmanager
 
 import uvicorn
@@ -38,18 +39,24 @@ def make_app(
 @asynccontextmanager
 async def running_receiver(app: ASGIApp, port: int):
     server = uvicorn.Server(uvicorn.Config(app, host=HOST, port=port, timeout_graceful_shutdown=5))
-    task = asyncio.create_task(server.serve())
     try:
-        while not server.started:
-            if task.done():
-                await task
-                raise RuntimeError("Receiver did not start.")
-            await asyncio.sleep(0.05)
+        listener = socket.create_server((HOST, port))
+    except OSError as error:
+        raise OSError(f"Could not bind the Receiver to {HOST}:{port}: {error}") from error
 
-        port = server.servers[0].sockets[0].getsockname()[1]
-        url = f"http://{HOST}:{port}{SERVER_PATH}"
-        print(f"Comms Bridge Receiver server: {url}", flush=True)
-        yield server, task, url
-    finally:
-        server.should_exit = True
-        await task
+    with listener:
+        task = asyncio.create_task(server.serve(sockets=[listener]))
+        try:
+            while not server.started:
+                if task.done():
+                    await task
+                    raise RuntimeError("Receiver did not start.")
+                await asyncio.sleep(0.05)
+
+            port = listener.getsockname()[1]
+            url = f"http://{HOST}:{port}{SERVER_PATH}"
+            print(f"Comms Bridge Receiver server: {url}", flush=True)
+            yield server, task, url
+        finally:
+            server.should_exit = True
+            await task

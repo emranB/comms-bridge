@@ -57,7 +57,7 @@ The image renders the original console lines in order. The console logs HTTP sta
 
    In Windows CMD, run `scripts\install.bat`. On Ubuntu, run `./scripts/install.sh`.
 
-   **Smoke test.** Run `run.bat --local --root . --port 0` in CMD or `./run.sh --local --root . --port 0` on Ubuntu. Look for `Comms Bridge Receiver server: http://127.0.0.1:<port>/server`, then press Ctrl+C. This checks local startup without tunnel credentials.
+   **Smoke test.** Run `run.bat --local --port 0` in CMD or `./run.sh --local --port 0` on Ubuntu. Look for `Comms Bridge Receiver server: http://127.0.0.1:<port>/server`, then press Ctrl+C. This starts the Receiver on loopback with the default shared folder and needs no tunnel credentials.
 
 2. **Create and link a tunnel.** Associate it with your ChatGPT workspace and create a runtime API key with **Tunnels Read + Use**. Copy [`.env.example`](.env.example) to `.env` beside the launchers and replace the placeholders. [OpenAI Secure MCP Tunnel setup](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)
 
@@ -78,6 +78,8 @@ The Receiver exposes only tools marked `"enabled": true` in [`config.json`](conf
 - **Run a project check only.** Enable only `run_check` and supply the executable and fixed arguments with `--check` at startup. ChatGPT can trigger that check and see its exit code and output. The check itself runs with the bridge account’s permissions, so use code you trust and only return output you’re comfortable sharing.
 
 The supplied config enables all built-in tools. Remove `rm` or set it to `false` to disable deletion. Use `{"tools": []}` to disable all tools.
+
+For unattended use, run under a dedicated non-admin account and share only the folder it needs. Tool permissions control what the connector can call. The OS account or container controls what the bridge and project checks can access. Keep credentials and trusted check code outside writable shared folders.
 
 <details>
 <summary>Add a tool or run a project check</summary>

@@ -172,8 +172,9 @@ def register_tools(
             raise ToolError("This path is outside the shared folder.")
         if (resolved == CONFIG_PATH or resolved.is_relative_to(PROJECT_DIR / "src")
                 or resolved.is_relative_to(PROJECT_DIR / "scripts")
+                or resolved.is_relative_to(PROJECT_DIR / ".git")
                 or resolved.parent == PROJECT_DIR and resolved.name.lower() in {"run.bat", "run.sh"}):
-            raise ToolError("The bridge source and tool configuration are outside this tool's scope.")
+            raise ToolError("The bridge source, configuration, and Git metadata are outside this tool's scope.")
         if resolved.parent == PROJECT_DIR and (
             resolved.name.casefold() == ".env" or resolved.name.casefold().startswith(".env.")
         ):

@@ -35,4 +35,36 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build --tag comms-bridge:ci .
-      - run: docker run --rm --network none comms-bridge:ci --help
+      - name: Verify the non-root container and loopback Receiver
+        run: |
+          docker run --detach --rm --init --network none --name bridge-ci comms-bridge:ci --local
+          trap 'docker stop bridge-ci >/dev/null' EXIT
+          docker exec -i bridge-ci python - <<'PY'
+          import json
+          import os
+          import time
+          from pathlib import Path
+          from urllib.error import URLError
+          from urllib.request import Request, urlopen
+
+          assert os.geteuid() == 10001
+          assert not Path('/opt/comms-bridge/.env').exists()
+          licenses = Path('/usr/share/doc/comms-bridge')
+          for name in ('LICENSE', 'sender/LICENSE', 'sender/NOTICE', 'uv/LICENSE-MIT'):
+              assert (licenses / name).read_bytes(), name
+
+          request = Request(
+              'http://127.0.0.1:8765/server',
+              data=b'{"jsonrpc":"2.0","id":1,"method":"tools/list"}',
+              headers={'Accept': 'application/json, text/event-stream', 'Content-Type': 'application/json'},
+          )
+          for attempt in range(20):
+              try:
+                  with urlopen(request, timeout=2) as response:
+                      assert len(json.load(response)['result']['tools']) == 7
+                  break
+              except URLError:
+                  if attempt == 19:
+                      raise
+                  time.sleep(0.25)
+          PY

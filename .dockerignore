@@ -1,6 +1,7 @@
 **
 !Dockerfile
 !config.json
+!LICENSE
 !src/
 !src/system.py
 !src/system.py.lock
