@@ -7,7 +7,7 @@ set "uv_exe=%COMMS_BRIDGE_HOME%\bin\uv.exe"
 if not exist "%uv_exe%" (
     where uv.exe >nul 2>nul
     if errorlevel 1 (
-        echo Run install.bat first. 1>&2
+        echo Run scripts\install.bat first. 1>&2
         exit /b 1
     )
     set "uv_exe=uv.exe"

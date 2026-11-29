@@ -12,7 +12,7 @@ if [[ ! -x "$uv" ]]; then
     uv="$(command -v uv || true)"
 fi
 if [[ -z "$uv" ]]; then
-    printf '%s\n' 'Run install.sh on Ubuntu or install.bat on Windows first.' >&2
+    printf '%s\n' 'Run ./scripts/install.sh on Ubuntu or scripts\install.bat on Windows first.' >&2
     exit 1
 fi
 

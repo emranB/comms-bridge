@@ -7,3 +7,5 @@
 !src/server.py
 !src/tools.py
 !src/config.py
+**/.env
+**/.env.*

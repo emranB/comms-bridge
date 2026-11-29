@@ -101,6 +101,9 @@ class ToolTests(unittest.IsolatedAsyncioTestCase):
                 self.assertTrue((await client.call_tool("read_file", {
                     "path": str(config.PROJECT_DIR / "src" / "tools.py"),
                 })).is_error)
+                self.assertTrue((await client.call_tool("edit_file", {
+                    "path": str(config.PROJECT_DIR / "scripts" / "install.sh"), "text": "",
+                })).is_error)
                 await call("rm", path=path)
                 await call("rm", path="folder")
                 self.assertFalse(Path(path).exists())

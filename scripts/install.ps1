@@ -55,7 +55,8 @@ try {
     }
 
     $uv = Join-Path $bin 'uv.exe'
-    & $uv sync --locked --script (Join-Path $PSScriptRoot 'system.py')
+    $projectDir = Split-Path -Parent $PSScriptRoot
+    & $uv sync --locked --script (Join-Path $projectDir 'src/system.py')
     if ($LASTEXITCODE -ne 0) { throw 'Could not install the locked project dependencies.' }
     & $uv --version
     if ($LASTEXITCODE -ne 0) { throw 'The installed uv executable did not start.' }

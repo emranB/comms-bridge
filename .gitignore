@@ -1,5 +1,8 @@
 .env
 .env.*
+!/.env.example
 /sandbox/
 __pycache__/
+*.py[cod]
+.venv/
 *.log

@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 380" role="img" aria-labelledby="title desc">
+  <title id="title">Comms Bridge</title>
+  <desc id="desc">A local terminal runs a Python check, and an animated arrow carries Hello world and exit code zero back to ChatGPT in the browser.</desc>
+  <defs>
+    <linearGradient id="background" x2="100%" y2="100%">
+      <stop stop-color="#161735"/><stop offset="1" stop-color="#10242c"/>
+    </linearGradient>
+    <linearGradient id="signal">
+      <stop stop-color="#ad9bff"/><stop offset="1" stop-color="#82f1d5"/>
+    </linearGradient>
+    <pattern id="grid" width="23" height="23" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#b8baff" opacity=".24"/>
+    </pattern>
+    <clipPath id="frame"><rect width="1120" height="380" rx="28"/></clipPath>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M1 1l5 3-5 3" fill="none" stroke="#82f1d5" stroke-width="1.4"/>
+    </marker>
+    <style>
+      .ui { font-family: system-ui, sans-serif; }
+      .mono { font-family: Consolas, monospace; }
+      .pulse { stroke-dasharray: 20 210; animation: relay 7s ease-in-out infinite; }
+      .command { animation: command 7s linear infinite; }
+      .cursor { animation: blink 1s step-end infinite; }
+      .reply { animation: reply 7s ease-in-out infinite; }
+      @keyframes relay { 0%, 29% { stroke-dashoffset: 20; opacity: 0; } 34% { opacity: 1; } 58%, 100% { stroke-dashoffset: -181; opacity: 0; } }
+      @keyframes command { 0%, 10% { opacity: 0; } 18%, 100% { opacity: 1; } }
+      @keyframes blink { 50% { opacity: 0; } }
+      @keyframes reply { 0%, 49% { opacity: 0; transform: translateY(5px); } 58%, 100% { opacity: 1; transform: translateY(0); } }
+      @media (prefers-reduced-motion: reduce) { .pulse { display: none; } .command, .cursor, .reply { animation: none; } }
+    </style>
+  </defs>
+  <g clip-path="url(#frame)">
+    <path fill="url(#background)" d="M0 0h1120v380H0z"/>
+    <path fill="url(#grid)" d="M470 0h650v380H470z"/>
+    <g fill="none" stroke="#8276be" opacity=".34">
+      <circle cx="805" cy="182" r="110"/><circle cx="805" cy="182" r="155"/><circle cx="805" cy="182" r="202"/>
+    </g>
+    <path d="M75 109h38" stroke="#92e8d1" stroke-width="4" stroke-linecap="round"/>
+    <text x="72" y="181" fill="#fbf8ff" font-family="Georgia, serif" font-size="62" letter-spacing="-2.7">Comms Bridge</text>
+    <text class="ui" x="77" y="228" fill="#c5c9e5" font-size="22">Local files and project checks</text>
+    <text class="ui" x="77" y="258" fill="#c5c9e5" font-size="22">from ChatGPT in your browser.</text>
+    <g aria-label="Local terminal">
+      <rect x="513" y="73" width="257" height="124" rx="17" fill="#201f3b" stroke="#9e90e8"/>
+      <path d="M514 109h255" stroke="#564d7c"/>
+      <circle cx="534" cy="91" r="3.6" fill="#b5a3ff"/><circle cx="547" cy="91" r="3.6" fill="#8a7eb7"/><circle cx="560" cy="91" r="3.6" fill="#60597e"/>
+      <text class="ui" x="579" y="96" fill="#e4ddff" font-size="14">Local terminal</text>
+      <g class="command">
+        <text class="mono" x="532" y="142" fill="#f5f0ff" font-size="20">&gt; python temp.py</text>
+        <text class="mono" x="532" y="173" fill="#b9aaff" font-size="17">Hello world</text>
+        <rect class="cursor" x="648" y="160" width="7" height="15" rx="1" fill="#b9aaff"/>
+      </g>
+    </g>
+    <path d="M643 198c0 60 75 75 140 75h27" fill="none" stroke="url(#signal)" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <path class="pulse" d="M643 198c0 60 75 75 140 75h27" fill="none" stroke="#d3fff4" stroke-width="5" stroke-linecap="round"/>
+    <g aria-label="ChatGPT browser conversation">
+      <rect x="825" y="133" width="246" height="186" rx="17" fill="#142b2f" stroke="#76d6c2"/>
+      <path d="M826 168h244" stroke="#456665"/>
+      <circle cx="846" cy="150" r="3.6" fill="#92ddc9"/><circle cx="859" cy="150" r="3.6" fill="#60958e"/><circle cx="872" cy="150" r="3.6" fill="#466c68"/>
+      <text class="ui" x="895" y="155" fill="#e3f6f0" font-size="14">ChatGPT · Browser</text>
+      <rect x="889" y="183" width="160" height="35" rx="11" fill="#26484b"/>
+      <text class="ui" x="904" y="205" fill="#e4f6f3" font-size="14">Run the Python check.</text>
+      <g class="reply">
+        <rect x="846" y="232" width="162" height="66" rx="11" fill="#1c393a"/>
+        <text class="mono" x="861" y="258" fill="#a1f4d9" font-size="20">Hello world</text>
+        <text class="mono" x="861" y="280" fill="#b1d9d3" font-size="14">Exit code 0</text>
+      </g>
+    </g>
+  </g>
+</svg>

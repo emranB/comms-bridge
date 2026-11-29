@@ -14,7 +14,7 @@ case "$(uname -s):$(uname -m)" in
         uv_sha=4bb69cf95ed13f23713bb7bc09f241896ea0c75b7c557e615a20604b82f9c403
         sender_sha=78a5202e0737199208a0c3e8f7c123805634546b0a587b83303b973b7f56aca6
         ;;
-    *) printf '%s\n' 'Use this installer on 64-bit Ubuntu. On Windows, use install.bat.' >&2; exit 1 ;;
+    *) printf '%s\n' 'Use this installer on 64-bit Ubuntu. On Windows, use scripts\install.bat.' >&2; exit 1 ;;
 esac
 
 if ! command -v curl >/dev/null || ! command -v unzip >/dev/null || [[ ! -s /etc/ssl/certs/ca-certificates.crt ]]; then
@@ -30,7 +30,7 @@ if ! command -v curl >/dev/null || ! command -v unzip >/dev/null || [[ ! -s /etc
     "${apt[@]}" install -y --no-install-recommends ca-certificates curl unzip
 fi
 
-script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 bridge_home="${COMMS_BRIDGE_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/Comms Bridge}"
 bin_dir="$bridge_home/bin"
 stage="$(mktemp -d)"
@@ -55,7 +55,7 @@ for notice in LICENSE NOTICE; do
     fi
 done
 
-"$bin_dir/uv" sync --locked --script "$script_dir/src/system.py"
+"$bin_dir/uv" sync --locked --script "$project_dir/src/system.py"
 "$bin_dir/uv" --version
 "$bin_dir/sender" --version
 printf 'Installed Comms Bridge dependencies in %s\n' "$bin_dir"

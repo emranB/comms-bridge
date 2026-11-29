@@ -1,38 +1,70 @@
-# Comms Bridge
+<p align="center">
+  <img src="assets/bridge-cover-animated.svg" width="100%" alt="Comms Bridge. A local terminal sends the result of a project check to ChatGPT in your browser.">
+</p>
 
-**Use ChatGPT with a folder on your machine.** List, read, and edit files over a private tunnel, or run a project check you configure. Comms Bridge controls which tools are available locally and uses an outbound connection, so there is no inbound port to publish.
+<p align="center">
+  Stay in the same conversation while ChatGPT reads or edits a file,<br>
+  runs a check you’ve configured, and shows you the result.
+</p>
+
+<p align="center">
+  <a href="#quick-start"><strong>Get started</strong></a> ·
+  <a href="#live-demo">See the demo</a> ·
+  <a href="#tool-permissions">Tool permissions</a>
+</p>
+
+<p align="center"><sub>Windows · Ubuntu · Docker &nbsp; / &nbsp; Local tool allowlist &nbsp; / &nbsp; Outbound HTTPS</sub></p>
+
+---
+
+## Live demo
+
+In a single ChatGPT conversation, the bridge listed the shared folder, created `temp.py`, and added one line of Python. The configured check printed `Hello world` and exited with code `0`. ChatGPT then deleted `temp.py` and verified that the folder listing matched the original.
+
+<p align="center">
+  <img src="assets/python-chat.jpg" width="860" alt="The complete Python demo in ChatGPT">
+  <br><em>The complete Python demo in ChatGPT</em>
+</p>
+
+<details>
+<summary>Windows console output from the same run</summary>
+
+![Captured CMD output showing bridge startup and Receiver requests](assets/python-cmd.png)
+
+The image renders the original console lines in order. The console logs HTTP status, and the check returns Python output to ChatGPT.
+
+</details>
 
 ## Quick start
 
-1. **Install.** From the repo folder, run `install.bat` in Windows CMD or `./install.sh` on Ubuntu. The installer verifies pinned downloads and installs the locked dependencies.
-2. **Create a tunnel.** Follow the [OpenAI Secure MCP Tunnel guide](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels) to link a tunnel to your ChatGPT workspace and create a runtime API key with **Tunnels Read + Use**. Save the key and tunnel ID in a local `.env` beside the launchers.
+1. **Clone the repository and install.**
+
+   ```text
+   git clone https://github.com/emranB/comms-bridge.git
+   cd comms-bridge
+   ```
+
+   In Windows CMD, run `scripts\install.bat`. On Ubuntu, run `./scripts/install.sh`.
+
+2. **Create and link a tunnel.** Associate it with your ChatGPT workspace and create a runtime API key with **Tunnels Read + Use**. Copy [`.env.example`](.env.example) to `.env` beside the launchers and replace the placeholders. [OpenAI Secure MCP Tunnel setup](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)
 
    ```dotenv
    api_key=your-runtime-api-key
    link_key=your-tunnel-id
    ```
 
-3. **Start the bridge.** Create a dedicated `shared` folder, then run `run.bat --root shared` in CMD or `./run.sh --root shared` on Ubuntu. Leave it running.
-4. **Connect ChatGPT.** In [ChatGPT Plugins](https://chatgpt.com/plugins), add a custom MCP server. Choose **Tunnel**, select your tunnel, choose **No authentication** for the connector, and install it. Select the plugin in a chat and ask it to list the shared folder. [Connect from ChatGPT](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels#connect-from-chatgpt)
+3. **Choose what to share.** Create a dedicated `shared` folder and review `config.json` before launching. For a read-only first run, keep only `ls`, `path_info`, and `read_file` enabled.
+4. **Start the bridge.** Run `run.bat --root shared` in CMD or `./run.sh --root shared` on Ubuntu. Leave it running. The tunnel uses outbound HTTPS, so there is no inbound port to publish.
+5. **Connect from ChatGPT.** In [ChatGPT Plugins](https://chatgpt.com/plugins), add a custom MCP server. Choose **Tunnel**, select your tunnel, choose **No authentication** for the connector, and install it. Select the plugin in a chat and ask it to list the shared folder. [Connect from ChatGPT](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels#connect-from-chatgpt)
 
-## Live demo
+## Tool permissions
 
-ChatGPT created and edited `temp.py`, ran it and got **Hello world** with exit code **0**, then deleted the file and verified the original listing.
+The Receiver exposes only tools marked `"enabled": true` in [`config.json`](config.json). The local allowlist still applies if ChatGPT has cached an older tool list.
 
-![ChatGPT conversation showing the complete live Python demo](docs/images/python-chat.jpg)
+- **See filenames only.** Enable only `ls`. ChatGPT can list directory entries in the shared folder. The bridge exposes no file-reading or editing tools in this configuration.
+- **Run a project check only.** Enable only `run_check` and supply the executable and fixed arguments with `--check` at startup. ChatGPT can trigger that check and see its exit code and output. The check itself runs with the bridge account’s permissions, so use code you trust and only return output you’re comfortable sharing.
 
-<details>
-<summary>Windows console output from the same run</summary>
-
-![Captured CMD output showing bridge startup and Receiver requests](docs/images/python-cmd.png)
-
-The image renders the original console lines in order. The console logs HTTP status, and the check returns Python output to ChatGPT.
-
-</details>
-
-## Choose what ChatGPT can do
-
-Set the tool allowlist in [config.json](config.json). The Receiver registers only entries with `"enabled": true`, including when a connector has cached an older tool list. Omit `rm` or set it to `false` to disable deletion. Use `{"tools": []}` to disable everything. The shipped config enables all built-ins. For read-only browsing, keep only `ls`, `path_info`, and `read_file`.
+The supplied config enables all built-in tools. Remove `rm` or set it to `false` to disable deletion. Use `{"tools": []}` to disable all tools.
 
 <details>
 <summary>Add a tool or run a project check</summary>
