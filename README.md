@@ -3,8 +3,9 @@
 </p>
 
 <p align="center">
-  Stay in the same conversation while ChatGPT reads or edits a file,<br>
-  runs a check you’ve configured, and shows you the result.
+  <strong>Connect ChatGPT to a folder on your machine.</strong><br>
+  Choose which file operations it can perform and which project check it can run.<br>
+  See the output and exit code in the same conversation.
 </p>
 
 <p align="center">
@@ -14,6 +15,8 @@
 </p>
 
 <p align="center"><sub>Windows · Ubuntu · Docker &nbsp; / &nbsp; Local tool allowlist &nbsp; / &nbsp; Outbound HTTPS</sub></p>
+
+[![CI](https://github.com/emranB/comms-bridge/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/emranB/comms-bridge/actions/workflows/ci.yml) **Windows and Ubuntu tests · Docker build and startup checks** · [Releases](https://github.com/emranB/comms-bridge/releases)
 
 ---
 
@@ -37,6 +40,14 @@ The image renders the original console lines in order. The console logs HTTP sta
 
 ## Quick start
 
+### Before you install
+
+- A ChatGPT workspace that lets you add and use custom MCP servers.
+- A tunnel linked to that workspace. You need **Tunnels Read + Manage** to create or edit one, and **Tunnels Read + Use** to use it.
+- A runtime API key with **Tunnels Read + Use** for the bridge. [OpenAI tunnel requirements](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels#permissions-and-access)
+
+### Setup
+
 1. **Clone the repository and install.**
 
    ```text
@@ -45,6 +56,8 @@ The image renders the original console lines in order. The console logs HTTP sta
    ```
 
    In Windows CMD, run `scripts\install.bat`. On Ubuntu, run `./scripts/install.sh`.
+
+   **Smoke test.** Run `run.bat --local --root . --port 0` in CMD or `./run.sh --local --root . --port 0` on Ubuntu. Look for `Comms Bridge Receiver server: http://127.0.0.1:<port>/server`, then press Ctrl+C. This checks local startup without tunnel credentials.
 
 2. **Create and link a tunnel.** Associate it with your ChatGPT workspace and create a runtime API key with **Tunnels Read + Use**. Copy [`.env.example`](.env.example) to `.env` beside the launchers and replace the placeholders. [OpenAI Secure MCP Tunnel setup](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)
 
