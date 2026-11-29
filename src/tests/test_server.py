@@ -10,13 +10,14 @@ from unittest.mock import patch
 from mcp import Client
 from starlette.testclient import TestClient
 
-from src import server
+from src import config, server, system, tools
 
 
 class ReceiverTests(unittest.TestCase):
     def test_hosted_receiver_requires_key(self):
         with tempfile.TemporaryDirectory() as folder:
-            app = server.make_app(Path(folder).resolve(), False, None, "fixture-key")
+            service = system.build_service(Path(folder).resolve(), config=config.load_config())
+            app = server.make_app(service, "fixture-key")
             with TestClient(app, base_url="http://127.0.0.1:8765") as client:
                 headers = {
                     "Accept": "application/json, text/event-stream",
@@ -36,7 +37,7 @@ class ReceiverTests(unittest.TestCase):
             file.write_bytes(b"before")
             subprocess.run(["icacls", str(file), "/inheritance:d"], check=True, capture_output=True)
             before = subprocess.check_output(["icacls", str(file)])
-            server.replace_file(file, b"after")
+            tools.replace_file(file, b"after")
             after = subprocess.check_output(["icacls", str(file)])
             self.assertEqual(after, before)
             self.assertEqual(file.read_bytes(), b"after")
@@ -44,10 +45,40 @@ class ReceiverTests(unittest.TestCase):
 
 
 class ToolTests(unittest.IsolatedAsyncioTestCase):
+    async def test_tool_allowlist_is_enforced_on_calls(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            settings = root / "config.json"
+            for payload, expected in [
+                ('{"tools":[]}', []),
+                ('{"tools":[{"ls":{"enabled":true,"params":["path"]}},'
+                 '{"create_file":{"enabled":false,"params":["path","text"]}}]}', ["ls"]),
+            ]:
+                settings.write_text(payload, encoding="utf-8")
+                service = system.build_service(root, config=config.load_config(settings))
+                async with Client(service) as client:
+                    self.assertEqual(sorted(tool.name for tool in (await client.list_tools()).tools), expected)
+                    result = await client.call_tool("create_file", {"path": "blocked.txt"})
+                    self.assertTrue(result.is_error)
+                    self.assertFalse((root / "blocked.txt").exists())
+
+    async def test_config_fails_closed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            settings = root / "config.json"
+            with self.assertRaises(ValueError):
+                config.load_config(settings)
+            settings.write_text('{"tools":[{"ls":{"enabled":"true","params":[]}}]}', encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "enabled"):
+                config.load_config(settings)
+            settings.write_text('{"tools":[{"missing":{"enabled":true,"params":[]}}]}', encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Undefined tools"):
+                system.build_service(root, config=config.load_config(settings))
+
     async def test_file_workflow_and_stale_edit(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder).resolve()
-            async with Client(server.make_server(root, all_paths=True)) as client:
+            async with Client(system.build_service(root, all_paths=True, config=config.load_config())) as client:
                 async def call(name, **arguments):
                     result = await client.call_tool(name, arguments)
                     self.assertFalse(result.is_error, result.content)
@@ -62,8 +93,14 @@ class ToolTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual((await call("read_file", path=path)).content[0].text, "after")
                 self.assertEqual((await call("path_info", path=path)).structured_content["size_bytes"], 5)
                 self.assertIn("test.txt", str(await call("ls", path="folder")))
-                config = str(server.PROJECT_DIR / ".env.fixture")
-                self.assertTrue((await client.call_tool("path_info", {"path": config})).is_error)
+                private_env = str(tools.PROJECT_DIR / ".env.fixture")
+                self.assertTrue((await client.call_tool("path_info", {"path": private_env})).is_error)
+                self.assertTrue((await client.call_tool("edit_file", {
+                    "path": str(config.CONFIG_PATH), "text": "{}",
+                })).is_error)
+                self.assertTrue((await client.call_tool("read_file", {
+                    "path": str(config.PROJECT_DIR / "src" / "tools.py"),
+                })).is_error)
                 await call("rm", path=path)
                 await call("rm", path="folder")
                 self.assertFalse(Path(path).exists())
@@ -73,19 +110,19 @@ class ToolTests(unittest.IsolatedAsyncioTestCase):
             root = Path(folder).resolve()
             check = (sys.executable, "-c", "import os,sys; assert not os.getenv('api_key'); print('x'*20000); sys.exit(3)")
             with patch.dict(os.environ, {"api_key": "synthetic-fixture-value"}):
-                async with Client(server.make_server(root, check=check)) as client:
+                async with Client(system.build_service(root, check=check, config=config.load_config())) as client:
                     result = await client.call_tool("run_check", {})
                     self.assertFalse(result.is_error, result.content)
                     data = result.structured_content
                     self.assertEqual(data["exit_code"], 3)
                     self.assertTrue(data["output_truncated"])
-                    self.assertEqual(len(data["output"]), server.MAX_CHECK_OUTPUT)
+                    self.assertEqual(len(data["output"]), tools.MAX_CHECK_OUTPUT)
 
             marker = root / "worker-survived"
             child = f"import time; from pathlib import Path; time.sleep(0.8); Path({str(marker)!r}).touch()"
             parent = f"import subprocess,sys,time; subprocess.Popen([sys.executable, '-c', {child!r}]); time.sleep(10)"
-            with patch.object(server, "CHECK_TIMEOUT", 0.3):
-                async with Client(server.make_server(root, check=(sys.executable, "-c", parent))) as client:
+            with patch.object(tools, "CHECK_TIMEOUT", 0.3):
+                async with Client(system.build_service(root, check=(sys.executable, "-c", parent), config=config.load_config())) as client:
                     result = await client.call_tool("run_check", {})
                     self.assertFalse(result.is_error, result.content)
                     self.assertTrue(result.structured_content["timed_out"])

@@ -1,82 +1,69 @@
 # Comms Bridge
 
-Give a remote connector access to a folder on your machine. List, read, edit, and remove files through a private link, and optionally run one project check you choose.
-
-- **Scoped file access.** Share a dedicated folder or select one with `--root`.
-- **No inbound port to publish.** Sender opens the outbound connection. Receiver listens only on loopback, with a fresh authentication key for each hosted run.
-- **Predictable edits.** Send the previously read text as `expected_text` to reject stale edits. On Windows, file replacement preserves access permissions.
-
-```text
-Remote connector <-> Private link <-> Sender <-> Receiver <-> Shared folder
-```
-
-## Live demo
-
-In the browser, ChatGPT lists a disposable `demo-note.txt`, deletes it through Local Comms, then lists the folder again to verify it is gone.
-
-![ChatGPT lists the demo file, deletes it through Local Comms, and verifies its absence](docs/images/browser-delete.jpg)
-
-On the Windows machine, Sender queued and polled three commands during the demo. Receiver accepted three requests, and the file was gone on disk afterward. The screenshot shows Sender's local metrics panel after the run.
-
-![Sender's local metrics panel shows a ready tunnel and an empty queue after the demo](docs/images/sender-metrics.jpg)
+**Use ChatGPT with a folder on your machine.** List, read, and edit files over a private tunnel, or run a project check you configure. Comms Bridge controls which tools are available locally and uses an outbound connection, so there is no inbound port to publish.
 
 ## Quick start
 
-1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [Sender](https://github.com/openai/tunnel-client/releases/tag/v0.0.21). Put Sender on your path as `sender` or set `SENDER_EXECUTABLE` to the executable path. On Windows, the launcher also checks `%LOCALAPPDATA%\Comms Bridge\Sender\Sender.exe`.
-2. [Create a private link and runtime key](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels). Add both to a local `.env` file beside `run.sh`:
+1. **Install.** From the repo folder, run `install.bat` in Windows CMD or `./install.sh` on Ubuntu. The installer verifies pinned downloads and installs the locked dependencies.
+2. **Create a tunnel.** Follow the [OpenAI Secure MCP Tunnel guide](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels) to link a tunnel to your ChatGPT workspace and create a runtime API key with **Tunnels Read + Use**. Save the key and tunnel ID in a local `.env` beside the launchers.
 
    ```dotenv
-   api_key=your-runtime-key
-   link_key=your-link-id
+   api_key=your-runtime-api-key
+   link_key=your-tunnel-id
    ```
 
-3. From the repository folder, start the bridge:
+3. **Start the bridge.** Create a dedicated `shared` folder, then run `run.bat --root shared` in CMD or `./run.sh --root shared` on Ubuntu. Leave it running.
+4. **Connect ChatGPT.** In [ChatGPT Plugins](https://chatgpt.com/plugins), add a custom MCP server. Choose **Tunnel**, select your tunnel, choose **No authentication** for the connector, and install it. Select the plugin in a chat and ask it to list the shared folder. [Connect from ChatGPT](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels#connect-from-chatgpt)
 
-   ```bash
-   bash run.sh
-   ```
+## Live demo
 
-   ```powershell
-   & "C:\Program Files\Git\bin\bash.exe" run.sh
-   ```
+ChatGPT created and edited `temp.py`, ran it and got **Hello world** with exit code **0**, then deleted the file and verified the original listing.
 
-4. In your connector's setup, choose the private tunnel connection and select the link you created. Try `path_info` to verify the shared folder, then `ls` to list its files.
+![ChatGPT conversation showing the complete live Python demo](docs/images/python-chat.jpg)
 
-## Configuration
+<details>
+<summary>Windows console output from the same run</summary>
 
-- `api_key` authenticates Sender to the service, and `link_key` selects the private tunnel. Keep `.env` local.
-- `--root <folder>` selects the shared folder. The default is a per-user data folder. File tools exclude the bridge's own credential file.
-- `--port <number>` sets Receiver's loopback port. The default is 8765. Use 0 to let the OS select a free port.
-- `--local` runs Receiver on loopback without Sender or its authentication, for local testing.
-- `--all-paths` grants access to local paths permitted by the process account. Use a scoped root and a dedicated non-admin account for unattended runs.
+![Captured CMD output showing bridge startup and Receiver requests](docs/images/python-cmd.png)
 
-### Optional project check
+The image renders the original console lines in order. The console logs HTTP status, and the check returns Python output to ChatGPT.
 
-Place `--check` last, followed by a trusted executable and fixed arguments. Commands run from the launch directory. The connector receives the exit code and up to 16 KiB of combined output, with one check at a time and a 30-second timeout.
+</details>
 
-```bash
-bash run.sh --root . --check python -I -m py_compile src/server.py
+## Choose what ChatGPT can do
+
+Set the tool allowlist in [config.json](config.json). The Receiver registers only entries with `"enabled": true`, including when a connector has cached an older tool list. Omit `rm` or set it to `false` to disable deletion. Use `{"tools": []}` to disable everything. The shipped config enables all built-ins. For read-only browsing, keep only `ls`, `path_info`, and `read_file`.
+
+<details>
+<summary>Add a tool or run a project check</summary>
+
+Add a function inside `register_tools` in [src/tools.py](src/tools.py), before the undefined-tool check.
+
+```python
+    @tool()
+    def project_status() -> str:
+        """Report the project status."""
+        return "ready"
 ```
 
-Refresh your connector to discover `run_check`. Checks run with the bridge account's permissions and may execute project code. This option requires scoped file access.
+Add `{"project_status": {"enabled": true, "params": []}}` to the `tools` array. The function signature defines the tool's inputs. To remove the tool permanently, delete its function and config entry. Restart the bridge and use **Refresh tools** in ChatGPT's plugin settings after changes.
 
-## Docker
+Enable `run_check` in the config and pass `--check` last, followed by a trusted executable and fixed arguments. It runs from the launch directory and returns an exit code and up to 16 KiB of output. Keep the check code and its dependencies outside folders the connector can write to.
 
-Build the Linux image, create a host folder called `shared`, and mount only the files you want to expose:
+</details>
 
-```bash
-docker build -t comms-bridge:0.0.1 .
-docker run --rm --init --env-file .env --mount "type=bind,source=$PWD/shared,target=/workspace" comms-bridge:0.0.1
-```
-
-The same commands work in PowerShell. The image runs as a non-root user. On Linux, grant UID and GID 10001 access to the shared folder or set `BRIDGE_UID` and `BRIDGE_GID` at build time. Use a read-only mount for browsing only. The image installs locked dependencies at build time and uses them offline at runtime. Sender still needs outbound network access for hosted use.
-
-## Verify
+<details>
+<summary>Docker and launch options</summary>
 
 ```bash
-uv run --no-env-file --with mcp==2.3.0 --with uvicorn==0.54.0 --with starlette==1.10.0 python -m unittest discover -s src/tests -v
+docker build -t comms-bridge .
+docker run --rm --init --env-file .env --mount "type=bind,source=$PWD/shared,target=/workspace" comms-bridge
 ```
 
-## Project and dependencies
+The container runs as a non-root user. On Linux, grant UID and GID 10001 access to the shared folder or set the `BRIDGE_UID` and `BRIDGE_GID` build arguments. Rebuild after config changes or mount your config read-only at `/opt/comms-bridge/config.json`.
 
-`src/` contains the Comms Bridge server, its dependency lock, and its tests. The bridge code and launcher are maintained here. The project uses the MCP Python SDK, Starlette, and Uvicorn as dependencies, and runs [Sender](https://github.com/openai/tunnel-client) as a separate upstream executable. Sender is distributed by its maintainers under the [Apache 2.0 license](https://github.com/openai/tunnel-client/blob/v0.0.21/LICENSE).
+`--root` selects the shared folder, `--local` starts only the loopback receiver, and `--port` changes its port from 8765. `--all-paths` gives file tools the process account's filesystem reach. Keep the root scoped for unattended runs. `COMMS_BRIDGE_HOME` overrides the per-user install and data directory.
+
+</details>
+
+The bridge uses the [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) and runs the upstream [OpenAI tunnel client](https://github.com/openai/tunnel-client) as its Sender.

@@ -1,5 +1,9 @@
 **
 !Dockerfile
+!config.json
 !src/
+!src/system.py
+!src/system.py.lock
 !src/server.py
-!src/server.py.lock
+!src/tools.py
+!src/config.py
