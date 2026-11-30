@@ -1,12 +1,69 @@
 {
   "tools": [
-    {"ls": {"enabled": true, "params": ["path"]}},
-    {"path_info": {"enabled": true, "params": ["path"]}},
-    {"read_file": {"enabled": true, "params": ["path"]}},
-    {"mkdir": {"enabled": true, "params": ["path"]}},
-    {"create_file": {"enabled": true, "params": ["path", "text"]}},
-    {"edit_file": {"enabled": true, "params": ["path", "text", "expected_text"]}},
-    {"rm": {"enabled": true, "params": ["path"]}},
-    {"run_check": {"enabled": true, "params": []}}
+    {
+      "ls": {
+        "enabled": true,
+        "params": [
+          "path"
+        ]
+      }
+    },
+    {
+      "path_info": {
+        "enabled": true,
+        "params": [
+          "path"
+        ]
+      }
+    },
+    {
+      "read_file": {
+        "enabled": true,
+        "params": [
+          "path"
+        ]
+      }
+    },
+    {
+      "mkdir": {
+        "enabled": true,
+        "params": [
+          "path"
+        ]
+      }
+    },
+    {
+      "create_file": {
+        "enabled": true,
+        "params": [
+          "path",
+          "text"
+        ]
+      }
+    },
+    {
+      "edit_file": {
+        "enabled": true,
+        "params": [
+          "path",
+          "text",
+          "expected_text"
+        ]
+      }
+    },
+    {
+      "rm": {
+        "enabled": true,
+        "params": [
+          "path"
+        ]
+      }
+    },
+    {
+      "run_check": {
+        "enabled": true,
+        "params": []
+      }
+    }
   ]
 }

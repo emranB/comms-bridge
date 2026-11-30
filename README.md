@@ -2,35 +2,38 @@
   <img src="assets/bridge-cover-animated.svg" width="100%" alt="Comms Bridge. A local terminal sends the result of a project check to ChatGPT in your browser.">
 </p>
 
-<p align="center">
-  <strong>Connect ChatGPT to a folder on your machine.</strong><br>
-  Choose which file operations it can perform and which project check it can run.<br>
-  See the output and exit code in the same conversation.
-</p>
+<h1 align="center">Your local files, on your terms</h1>
+
+<p align="center">Comms Bridge connects ChatGPT to a folder you choose. You control what it can access, which file operations it can perform, and which project check it can run. The check’s output and exit code appear right in the conversation.</p>
+
+<p align="center"><em>Lightweight, easy to set up, and quick to deploy.</em></p>
 
 <p align="center">
   <a href="#quick-start"><strong>Get started</strong></a> ·
-  <a href="#live-demo">See the demo</a> ·
+  <a href="#how-it-works">See it in action</a> ·
   <a href="#tool-permissions">Tool permissions</a>
 </p>
 
-<p align="center"><sub>Windows · Ubuntu · Docker &nbsp; / &nbsp; Local tool allowlist &nbsp; / &nbsp; Outbound HTTPS</sub></p>
-
-[![CI](https://github.com/emranB/comms-bridge/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/emranB/comms-bridge/actions/workflows/ci.yml) **Windows and Ubuntu tests · Docker build and startup checks** · [Releases](https://github.com/emranB/comms-bridge/releases)
+<p align="center">
+  <a href="https://github.com/emranB/comms-bridge/actions/workflows/ci.yml"><img src="https://github.com/emranB/comms-bridge/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a><br>
+  <sub>Windows and Ubuntu tests · Docker build and startup checks · <a href="https://github.com/emranB/comms-bridge/releases">Releases</a></sub>
+</p>
 
 ---
 
-## Live demo
+## How it works
 
-In a single ChatGPT conversation, the bridge listed the shared folder, created `temp.py`, and added one line of Python. The configured check printed `Hello world` and exited with code `0`. ChatGPT then deleted `temp.py` and verified that the folder listing matched the original.
+1. **Set up the file.** ChatGPT lists the shared folder, creates `temp.py`, and adds `print("Hello world")`.
+2. **Run the check.** Comms Bridge runs the configured check on the local machine and returns `Hello world` with exit code `0`.
+3. **Verify the cleanup.** ChatGPT deletes `temp.py` and lists the folder again to confirm it matches the original.
 
 <p align="center">
   <img src="assets/python-chat.jpg" width="860" alt="The complete Python demo in ChatGPT">
-  <br><em>The complete Python demo in ChatGPT</em>
+  <br><em>Captured in ChatGPT during a live tunnel run.</em>
 </p>
 
 <details>
-<summary>Windows console output from the same run</summary>
+<summary>View the Windows console output from this run</summary>
 
 ![Captured CMD output showing bridge startup and Receiver requests](assets/python-cmd.png)
 
@@ -72,14 +75,38 @@ The image renders the original console lines in order. The console logs HTTP sta
 
 ## Tool permissions
 
-The Receiver exposes only tools marked `"enabled": true` in [`config.json`](config.json). The local allowlist still applies if ChatGPT has cached an older tool list.
+Choose which tools ChatGPT can call in [`config.json`](config.json). Set a tool's `enabled` field to `true` to expose it, or set it to `false` or remove its entry to block it. Use `{"tools": []}` to block all tools. The bridge enforces these settings even if ChatGPT has cached an older tool list.
 
-- **See filenames only.** Enable only `ls`. ChatGPT can list directory entries in the shared folder. The bridge exposes no file-reading or editing tools in this configuration.
-- **Run a project check only.** Enable only `run_check` and supply the executable and fixed arguments with `--check` at startup. ChatGPT can trigger that check and see its exit code and output. The check itself runs with the bridge account’s permissions, so use code you trust and only return output you’re comfortable sharing.
+After changing permissions, restart Comms Bridge and select **Refresh tools** in ChatGPT's plugin settings.
 
-The supplied config enables all built-in tools. Remove `rm` or set it to `false` to disable deletion. Use `{"tools": []}` to disable all tools.
+<details>
+<summary>Tool reference and arguments</summary>
 
-For unattended use, run under a dedicated non-admin account and share only the folder it needs. Tool permissions control what the connector can call. The OS account or container controls what the bridge and project checks can access. Keep credentials and trusted check code outside writable shared folders.
+`params` lists recognized argument names. The tool code defines which arguments are required and their defaults. Removing a name from `params` leaves that argument available.
+
+File tools accept a relative `path` such as `notes/todo.txt`, or an absolute path inside the shared folder. Use `.` for the shared folder itself. With `--all-paths`, absolute paths can also refer to other local folders the bridge account can access. File tools reject `..`, symlinks, and Windows reparse points.
+
+- **`ls` · List directory entries.** Optional `path` defaults to `.`. Disable it to prevent browsing by directory listing. Other enabled tools can still use known paths.
+- **`path_info` · Inspect a path.** Optional `path` defaults to `.` and can refer to a missing entry. Reports the absolute path, existence, type, and file size. Disable it to remove this lookup. Other tool responses can still include paths.
+- **`read_file` · Read a text file.** Requires the `path` of an existing regular UTF-8 file up to 64 KiB. Disable it to remove direct reads. A project check can still return any contents it prints.
+- **`mkdir` · Create a directory.** Requires the `path` of a new directory under an existing parent. Disable it to remove direct directory creation.
+- **`create_file` · Create a text file.** Requires a new `path` under an existing directory. Optional `text` defaults to `""` and accepts up to 64 KiB in UTF-8. Disable it to remove direct file creation. `edit_file` can still change existing files.
+- **`edit_file` · Replace a text file.** Requires an existing regular UTF-8 file's `path` and replacement `text` up to 64 KiB. Use `""` to clear it. Pass the exact `expected_text`, including line endings, to guard against stale edits. Omit it or pass `null` to skip the comparison. Disable the tool to remove direct edits. With both `rm` and `create_file`, a file can still be deleted and recreated.
+- **`rm` · Delete a file or empty directory.** Requires its `path`. The shared folder itself and drive roots are protected. Disable it to remove direct deletion. `edit_file` can still replace or clear file contents.
+- **`run_check` · Run a configured project check.** Takes no tool arguments. Use `"params": []` and set the executable and fixed arguments at startup with `--check`. Disable it to block remote execution of that check. An enabled check runs with the bridge account's permissions and can read or modify files on its own.
+
+</details>
+
+<details>
+<summary>Example allowlists</summary>
+
+- **Filenames only.** Enable only `ls` to see which entries are present.
+- **Read-only browsing.** Enable `ls`, `path_info`, and `read_file` to browse names and read text files.
+- **Project check only.** Enable only `run_check` and configure a trusted command at startup. ChatGPT receives its output and exit code. Control what the check prints before sharing its results.
+
+</details>
+
+For unattended use, run under a dedicated non-admin account, share only the folder the connector needs, and keep credentials and trusted check code outside writable shared folders.
 
 <details>
 <summary>Add a tool or run a project check</summary>
