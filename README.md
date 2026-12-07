@@ -23,6 +23,31 @@
 
 ## How it works
 
+### Try filenames-only access
+
+Use a dedicated test folder with filenames you’re comfortable sharing. In [`config.json`](config.json), enable only `ls`:
+
+```json
+{
+  "tools": [
+    {
+      "ls": {
+        "enabled": true,
+        "params": ["path"]
+      }
+    }
+  ]
+}
+```
+
+After [setup](#quick-start), restart Comms Bridge, refresh the connector’s tools, and ask ChatGPT:
+
+> List the files in my shared folder.
+
+ChatGPT receives the entry names. File reads, edits, and project checks are unavailable in this configuration.
+
+### See a full workflow
+
 1. **Set up the file.** ChatGPT lists the shared folder, creates `temp.py`, and adds `print("Hello world")`.
 2. **Run the check.** Comms Bridge runs the configured check on the local machine and returns `Hello world` with exit code `0`.
 3. **Verify the cleanup.** ChatGPT deletes `temp.py` and lists the folder again to confirm it matches the original.
