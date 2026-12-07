@@ -44,7 +44,7 @@ After [setup](#quick-start), restart Comms Bridge, refresh the connector’s too
 
 > List the files in my shared folder.
 
-ChatGPT receives the entry names. File reads, edits, and project checks are unavailable in this configuration.
+ChatGPT receives the entry names. It can also list subfolders by path. If it needs context from a file, you can paste the relevant lines into the conversation yourself.
 
 ### See a full workflow
 
@@ -54,15 +54,15 @@ ChatGPT receives the entry names. File reads, edits, and project checks are unav
 
 <p align="center">
   <img src="assets/python-chat.jpg" width="860" alt="The complete Python demo in ChatGPT">
-  <br><em>Captured in ChatGPT during a live tunnel run.</em>
+  <br><em>The file creation, check result, and cleanup as seen in chat.</em>
 </p>
 
 <details>
-<summary>View the Windows console output from this run</summary>
+<summary>View the matching Windows console example</summary>
 
-![Captured CMD output showing bridge startup and Receiver requests](assets/python-cmd.png)
+![Windows console example showing bridge startup and Receiver requests](assets/python-cmd.png)
 
-The image renders the original console lines in order. The console logs HTTP status, and the check returns Python output to ChatGPT.
+The Receiver logs HTTP request status in the console. The configured check returns Python output to the conversation.
 
 </details>
 

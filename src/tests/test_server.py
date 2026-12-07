@@ -172,6 +172,13 @@ class ToolTests(unittest.IsolatedAsyncioTestCase):
                     self.assertTrue(data["output_truncated"])
                     self.assertEqual(len(data["output"]), tools.MAX_CHECK_OUTPUT)
 
+            with patch.object(tools, "MAX_CHECK_CAPTURE", 1024):
+                check = (sys.executable, "-c", "print('x' * 2048)")
+                async with Client(system.build_service(root, check=check, config=config.load_config())) as client:
+                    result = await client.call_tool("run_check", {})
+                    self.assertTrue(result.structured_content["output_limit_reached"])
+                    self.assertIsNone(result.structured_content["exit_code"])
+
             marker = root / "worker-survived"
             child = f"import time; from pathlib import Path; time.sleep(0.8); Path({str(marker)!r}).touch()"
             parent = f"import subprocess,sys,time; subprocess.Popen([sys.executable, '-c', {child!r}]); time.sleep(10)"

@@ -352,6 +352,8 @@ def register_tools(
                         time.sleep(0.05)
                     exit_code = process.wait()
                 size = os.fstat(output.fileno()).st_size
+                # A short-lived check can finish writing between two polls.
+                output_limit_reached = output_limit_reached or size >= MAX_CHECK_CAPTURE
                 window = MAX_CHECK_OUTPUT + max(map(len, private_values), default=0)
                 output.seek(max(0, size - window))
                 tail = output.read(window)
