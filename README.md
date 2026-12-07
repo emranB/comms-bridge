@@ -114,7 +114,9 @@ For unattended use, run under a dedicated non-admin account, share only the fold
 Add a function inside `register_tools` in [src/tools.py](src/tools.py), before the undefined-tool check.
 
 ```python
-    @tool()
+    @tool(annotations=ToolAnnotations(
+        readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False,
+    ))
     def project_status() -> str:
         """Report the project status."""
         return "ready"

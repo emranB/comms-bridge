@@ -181,7 +181,9 @@ def register_tools(
             raise ToolError("The bridge's private configuration is outside this tool's scope.")
         return entry
 
-    @tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=False))
+    @tool(annotations=ToolAnnotations(
+        readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False,
+    ))
     def path_info(path: str = ".") -> dict[str, str | bool | int | None]:
         """Report the shared folder, full local path, existence, type, and file size in bytes.
 
@@ -212,12 +214,16 @@ def register_tools(
             "size_bytes": size_bytes,
         }
 
-    @tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=False))
+    @tool(annotations=ToolAnnotations(
+        readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False,
+    ))
     def ls(path: str = ".") -> list[str]:
         """List all entry names in a directory. Defaults to the shared folder."""
         return sorted(entry.name for entry in entry_at(path).iterdir())
 
-    @tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=False))
+    @tool(annotations=ToolAnnotations(
+        readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False,
+    ))
     def read_file(path: str) -> str:
         """Read a regular UTF-8 text file up to 64 KiB."""
         entry = entry_at(path)
@@ -230,7 +236,9 @@ def register_tools(
             raise ValueError("File exceeds 64 KiB.")
         return data.decode("utf-8")
 
-    @tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False, openWorldHint=False))
+    @tool(annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False,
+    ))
     def mkdir(path: str) -> str:
         """Create one directory. Its parent must exist."""
         with file_lock:
@@ -238,7 +246,10 @@ def register_tools(
             entry.mkdir()
         return f"Created directory {entry}"
 
-    @tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False, openWorldHint=False))
+    # A failed write removes the newly created partial file.
+    @tool(annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=False,
+    ))
     def create_file(path: str, text: str = "") -> str:
         """Create a UTF-8 text file up to 64 KiB. Existing files are preserved."""
         data = text.encode("utf-8")
@@ -255,7 +266,9 @@ def register_tools(
                 raise
         return f"Created file {entry}"
 
-    @tool(annotations=ToolAnnotations(destructiveHint=True, openWorldHint=False))
+    @tool(annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=False,
+    ))
     def edit_file(path: str, text: str, expected_text: str | None = None) -> str:
         """Replace an existing UTF-8 file. Supply the previous text to guard against stale edits."""
         data = text.encode("utf-8")
@@ -276,7 +289,9 @@ def register_tools(
             replace_file(entry, data)
         return f"Edited file {entry}"
 
-    @tool(annotations=ToolAnnotations(destructiveHint=True, openWorldHint=False))
+    @tool(annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=False,
+    ))
     def rm(path: str) -> str:
         """Delete one regular file or empty directory."""
         with file_lock:
@@ -306,7 +321,9 @@ def register_tools(
     check_lock = Lock()
     check_dir = Path.cwd()
 
-    @tool(ready=check is not None, annotations=ToolAnnotations(destructiveHint=True))
+    @tool(ready=check is not None, annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=True,
+    ))
     def run_check() -> dict[str, str | int | bool | None]:
         """Run the check configured at startup and return its exit code and recent output."""
         assert check is not None

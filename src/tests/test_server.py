@@ -69,6 +69,30 @@ class StartupTests(unittest.IsolatedAsyncioTestCase):
 
 
 class ToolTests(unittest.IsolatedAsyncioTestCase):
+    async def test_tool_discovery_declares_all_behavior_hints(self):
+        expected = {
+            "ls": (True, False, True, False),
+            "path_info": (True, False, True, False),
+            "read_file": (True, False, True, False),
+            "mkdir": (False, False, False, False),
+            "create_file": (False, True, False, False),
+            "edit_file": (False, True, False, False),
+            "rm": (False, True, False, False),
+            "run_check": (False, True, False, True),
+        }
+        fields = ("readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint")
+        with tempfile.TemporaryDirectory() as folder:
+            service = system.build_service(
+                Path(folder).resolve(), check=(sys.executable, "--version"), config=config.load_config(),
+            )
+            async with Client(service) as client:
+                discovered = (await client.list_tools()).tools
+                self.assertEqual({tool.name for tool in discovered}, expected.keys())
+                for tool in discovered:
+                    hints = tool.annotations.model_dump(by_alias=True, exclude_none=True)
+                    self.assertTrue(all(type(hints.get(field)) is bool for field in fields), tool.name)
+                    self.assertEqual(tuple(hints[field] for field in fields), expected[tool.name], tool.name)
+
     async def test_tool_allowlist_is_enforced_on_calls(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
